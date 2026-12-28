@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#09090b" />
@@ -1269,5 +1271,81 @@
       updateSyncUI();
     });
   </script>
+<div id="wapshop-auth-bar" style="margin:12px 0;padding:12px;border:1px solid #334155;border-radius:8px;background:#0f172a;color:#f8fafc;display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+  <span id="wapshop-auth-status">Déconnecté (connexion requise pour synchroniser)</span>
+  <input id="wapshop-auth-email" type="email" placeholder="Email marchand" style="padding:6px 10px;border-radius:6px;color:#0f172a;" />
+  <input id="wapshop-auth-pass" type="password" placeholder="Mot de passe" style="padding:6px 10px;border-radius:6px;color:#0f172a;" />
+  <button id="wapshop-btn-login" type="button" style="padding:6px 12px;border-radius:6px;background:#dc2626;color:#fff;">Connexion</button>
+  <button id="wapshop-btn-signup" type="button" style="padding:6px 12px;border-radius:6px;background:#334155;color:#fff;">Créer compte</button>
+  <button id="wapshop-btn-logout" type="button" style="padding:6px 12px;border-radius:6px;background:#1e293b;color:#fff;display:none;">Déconnexion</button>
+</div>
+
+<script>
+(function () {
+  const url = localStorage.getItem("wapshop_supabase_url") || "https://jchfrgsmksgxrmegrgfh.supabase.co";
+  const anonKey = localStorage.getItem("wapshop_supabase_anon_key") || "";
+  if (!window.supabase || !anonKey) return;
+
+  const sb = window.supabase.createClient(url, anonKey);
+  window.wapshopSupabase = sb;
+
+  const statusEl = document.getElementById("wapshop-auth-status");
+  const emailEl = document.getElementById("wapshop-auth-email");
+  const passEl = document.getElementById("wapshop-auth-pass");
+  const btnLogin = document.getElementById("wapshop-btn-login");
+  const btnSignup = document.getElementById("wapshop-btn-signup");
+  const btnLogout = document.getElementById("wapshop-btn-logout");
+
+  async function refreshSession() {
+    const { data: { session } } = await sb.auth.getSession();
+    const user = session?.user || null;
+    window.wapshopCurrentUser = user;
+    if (user) {
+      statusEl.textContent = "Connecté : " + user.email;
+      btnLogout.style.display = "inline-block";
+    } else {
+      statusEl.textContent = "Déconnecté (connexion requise pour synchroniser)";
+      btnLogout.style.display = "none";
+    }
+  }
+
+  btnLogin?.addEventListener("click", async () => {
+    const { error } = await sb.auth.signInWithPassword({
+      email: emailEl.value.trim(),
+      password: passEl.value
+    });
+    if (error) alert("Erreur connexion : " + error.message);
+    await refreshSession();
+  });
+
+  btnSignup?.addEventListener("click", async () => {
+    const { data, error } = await sb.auth.signUp({
+      email: emailEl.value.trim(),
+      password: passEl.value
+    });
+    if (error) {
+      alert("Erreur inscription : " + error.message);
+      return;
+    }
+    if (data?.user) {
+      await sb.from("profiles").upsert({
+        id: data.user.id,
+        role: "merchant",
+        full_name: emailEl.value.split("@")[0]
+      });
+    }
+    alert("Compte créé. Vérifie ta boîte mail si la confirmation est activée.");
+    await refreshSession();
+  });
+
+  btnLogout?.addEventListener("click", async () => {
+    await sb.auth.signOut();
+    await refreshSession();
+  });
+
+  sb.auth.onAuthStateChange(() => refreshSession());
+  refreshSession();
+})();
+</script>
 </body>
 </html>
