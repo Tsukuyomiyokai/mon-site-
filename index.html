@@ -972,11 +972,12 @@
       if (urlEl && !urlEl.value && cfg.url) urlEl.value = cfg.url;
       if (keyEl && !keyEl.value && cfg.key) keyEl.value = cfg.key;
 
-      const plans = [
-        { code: 'ESSAI', name: 'Gratuit / Essai', price: '0 FCFA / mois', features: ['Jusqu'à 15 produits', 'Commandes manuelles', 'Mode hors ligne inclus'] },
+            const plans = [
+        { code: 'ESSAI', name: 'Gratuit / Essai', price: '0 FCFA / mois', features: ["Jusqu'à 15 produits", 'Commandes manuelles', 'Mode hors ligne inclus'] },
         { code: 'PRO', name: 'Pro Commerce', price: '3 500 FCFA / mois', features: ['Produits illimités', 'Récapitulatifs WhatsApp', 'Suivi dettes & relances'] },
         { code: 'BUSINESS', name: 'Business Multi', price: '7 500 FCFA / mois', features: ['Tout le plan Pro', 'Synchro multi-appareils', 'Exports CSV avancés'] }
       ];
+
       document.getElementById('plans-grid').innerHTML = plans.map(pl => {
         const active = state.settings.plan === pl.code;
         return `
