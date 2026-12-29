@@ -1282,12 +1282,33 @@
 
 <script>
 (function () {
-  const url = localStorage.getItem("wapshop_supabase_url") || "https://jchfrgsmksgxrmegrgfh.supabase.co";
-  const anonKey = localStorage.getItem("wapshop_supabase_anon_key") || "";
-  if (!window.supabase || !anonKey) return;
+  function readSyncConfig() {
+    try {
+      const raw = localStorage.getItem("wapshop_sync_config_v1");
+      if (!raw) return {};
+      const cfg = JSON.parse(raw);
+      return cfg && typeof cfg === "object" ? cfg : {};
+    } catch (_) {
+      return {};
+    }
+  }
 
-  const sb = window.supabase.createClient(url, anonKey);
-  window.wapshopSupabase = sb;
+  const cfg = readSyncConfig();
+  const url =
+    cfg.url ||
+    cfg.supabaseUrl ||
+    cfg.supabase_url ||
+    localStorage.getItem("wapshop_supabase_url") ||
+    "https://jchfrgsmksgxrmegrgfh.supabase.co";
+
+  const anonKey =
+    cfg.anonKey ||
+    cfg.key ||
+    cfg.anon_key ||
+    cfg.supabaseKey ||
+    cfg.supabase_anon_key ||
+    localStorage.getItem("wapshop_supabase_anon_key") ||
+    "";
 
   const statusEl = document.getElementById("wapshop-auth-status");
   const emailEl = document.getElementById("wapshop-auth-email");
@@ -1296,10 +1317,21 @@
   const btnSignup = document.getElementById("wapshop-btn-signup");
   const btnLogout = document.getElementById("wapshop-btn-logout");
 
+  if (!window.supabase || !anonKey) {
+    if (statusEl) {
+      statusEl.textContent = "Clé Supabase introuvable : ouvre Paramètres & Synchro et clique Enregistrer la config.";
+    }
+    return;
+  }
+
+  const sb = window.supabase.createClient(url, anonKey);
+  window.wapshopSupabase = sb;
+
   async function refreshSession() {
     const { data: { session } } = await sb.auth.getSession();
     const user = session?.user || null;
     window.wapshopCurrentUser = user;
+    if (!statusEl || !btnLogout) return;
     if (user) {
       statusEl.textContent = "Connecté : " + user.email;
       btnLogout.style.display = "inline-block";
@@ -1311,17 +1343,18 @@
 
   btnLogin?.addEventListener("click", async () => {
     const { error } = await sb.auth.signInWithPassword({
-      email: emailEl.value.trim(),
-      password: passEl.value
+      email: (emailEl?.value || "").trim(),
+      password: passEl?.value || ""
     });
     if (error) alert("Erreur connexion : " + error.message);
     await refreshSession();
   });
 
   btnSignup?.addEventListener("click", async () => {
+    const email = (emailEl?.value || "").trim();
     const { data, error } = await sb.auth.signUp({
-      email: emailEl.value.trim(),
-      password: passEl.value
+      email,
+      password: passEl?.value || ""
     });
     if (error) {
       alert("Erreur inscription : " + error.message);
@@ -1331,7 +1364,7 @@
       await sb.from("profiles").upsert({
         id: data.user.id,
         role: "merchant",
-        full_name: emailEl.value.split("@")[0]
+        full_name: email.split("@")[0]
       });
     }
     alert("Compte créé. Vérifie ta boîte mail si la confirmation est activée.");
@@ -1348,4 +1381,4 @@
 })();
 </script>
 </body>
-</html>
+  </html>
