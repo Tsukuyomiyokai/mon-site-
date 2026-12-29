@@ -1302,13 +1302,14 @@
     "https://jchfrgsmksgxrmegrgfh.supabase.co";
 
   const anonKey =
-    cfg.anonKey ||
-    cfg.key ||
-    cfg.anon_key ||
-    cfg.supabaseKey ||
-    cfg.supabase_anon_key ||
-    localStorage.getItem("wapshop_supabase_anon_key") ||
-    "";
+  cfg.key ||
+  cfg.anonKey ||
+  cfg.key_anon ||
+  cfg.anon_key ||
+  cfg.supabaseKey ||
+  cfg.supabase_anon_key ||
+  localStorage.getItem("wapshop_supabase_anon_key") ||
+  "";
 
   const statusEl = document.getElementById("wapshop-auth-status");
   const emailEl = document.getElementById("wapshop-auth-email");
